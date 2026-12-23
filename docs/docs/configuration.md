@@ -176,7 +176,8 @@ Dafda will automatically attempt to look for the following Kafka configuration:
 !!! info "Bind Kafka settings with the .NET options pattern"
 
 `KafkaOptions` is a plain options class for the common Kafka client settings. Bind it from any configuration
-section you like and apply it with `WithKafkaOptions` on consumers, producers and outbox producers.
+section you like in your own service (Dafda does not depend on the configuration binder) and apply it with
+`WithKafkaOptions` on consumers, producers and outbox producers.
 
 ```json
 {
@@ -196,23 +197,27 @@ section you like and apply it with `WithKafkaOptions` on consumers, producers an
 ```
 
 ```csharp
-var kafkaSection = builder.Configuration.GetSection("Kafka");
-builder.Services.AddOptions<KafkaOptions>().Bind(kafkaSection);
+builder.Services.AddOptions<KafkaOptions>().Bind(builder.Configuration.GetSection("Kafka"));
 
-var kafkaOptions = kafkaSection.Get<KafkaOptions>();
-
-builder.Services.AddConsumer(options =>
+builder.Services.AddConsumer(provider =>
 {
-    options.WithKafkaOptions(kafkaOptions);
+    var options = new ConsumerOptions();
+    options.WithKafkaOptions(provider.GetRequiredService<IOptions<KafkaOptions>>().Value);
     // register message handlers...
+    return options;
 });
 
-builder.Services.AddProducerFor<MySender>(options =>
+builder.Services.AddProducerFor<MySender>(provider =>
 {
-    options.WithKafkaOptions(kafkaOptions); // GroupId is ignored for producers
+    var options = new ProducerOptions();
+    options.WithKafkaOptions(provider.GetRequiredService<IOptions<KafkaOptions>>().Value); // consumer-only settings are ignored
     // register outgoing messages...
+    return options;
 });
 ```
+
+The `IServiceProvider` overloads of `AddConsumer` and `AddProducerFor` resolve the options when the client is
+created, so options validation and post-configuration run as usual.
 
 | Property                | Kafka key                                 |
 | ----------------------- | ----------------------------------------- |
@@ -230,8 +235,11 @@ builder.Services.AddProducerFor<MySender>(options =>
 | `LogConnectionClose`    | log.connection.close                      |
 | `Additional`            | any other key, as-is                      |
 
-Properties that are not set (or are blank) are not passed on, so librdkafka defaults still apply. Typed properties
-take precedence over an `Additional` entry with the same key. The values are applied as [manual](#manual) configuration.
+Properties that are not set (or are blank) are not passed on, so librdkafka defaults still apply. This includes the
+`bool?` properties: leaving `LogConnectionClose` unset keeps the librdkafka default. Settings without a typed
+property, such as `client.id`, go in `Additional`. Typed properties take precedence over an `Additional` entry with
+the same key. The values are applied as [manual](#manual) configuration, not through a `ConfigurationSource`, so
+keys outside Dafda's known set (like `log.connection.close` and `Additional` entries) are kept.
 
 ## Custom
 
