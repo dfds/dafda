@@ -31,6 +31,7 @@ namespace Dafda.Configuration
         private readonly IList<NamingConvention> _namingConventions = new List<NamingConvention>();
 
         private ConfigurationSource _configurationSource = ConfigurationSource.Null;
+        private bool _kafkaOptionsApplied;
         private MessageIdGenerator _messageIdGenerator = MessageIdGenerator.Default;
         private Func<IServiceProvider, KafkaProducer> _kafkaProducerFactory;
         private static readonly IPayloadSerializer _defaultPayloadSerializer = new DefaultPayloadSerializer();
@@ -72,6 +73,17 @@ namespace Dafda.Configuration
             return this;
         }
 
+        internal ProducerConfigurationBuilder WithKafkaOptions(KafkaOptions kafkaOptions)
+        {
+            foreach (var entry in kafkaOptions.ToConfiguration())
+            {
+                WithConfiguration(entry.Key, entry.Value);
+            }
+
+            _kafkaOptionsApplied = true;
+            return this;
+        }
+
         public ProducerConfigurationBuilder WithBootstrapServers(string bootstrapServers)
         {
             return WithConfiguration(ConfigurationKey.BootstrapServers, bootstrapServers);
@@ -103,6 +115,12 @@ namespace Dafda.Configuration
         
         internal ProducerConfiguration Build()
         {
+            if (_kafkaOptionsApplied && _configurationSource != ConfigurationSource.Null)
+            {
+                throw new InvalidConfigurationException(
+                    "WithKafkaOptions cannot be combined with WithConfigurationSource. Configure Kafka with one or the other.");
+            }
+
             var configurations = new ConfigurationBuilder()
                 .WithConfigurationKeys(DefaultConfigurationKeys)
                 .WithRequiredConfigurationKeys(RequiredConfigurationKeys)

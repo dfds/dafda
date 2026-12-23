@@ -37,6 +37,7 @@ internal sealed class ConsumerConfigurationBuilder
     private readonly MessageHandlerRegistry _messageHandlerRegistry = new MessageHandlerRegistry();
 
     private ConfigurationSource _configurationSource = ConfigurationSource.Null;
+    private bool _kafkaOptionsApplied;
 
     private Func<IServiceProvider, IHandlerUnitOfWorkFactory> _handlerUnitOfWorkFactory;
 
@@ -103,6 +104,17 @@ internal sealed class ConsumerConfigurationBuilder
     public ConsumerConfigurationBuilder WithConfiguration(string key, string value)
     {
         _configurations[key] = value;
+        return this;
+    }
+
+    internal ConsumerConfigurationBuilder WithKafkaOptions(KafkaOptions kafkaOptions)
+    {
+        foreach (var entry in kafkaOptions.ToConfiguration())
+        {
+            WithConfiguration(entry.Key, entry.Value);
+        }
+
+        _kafkaOptionsApplied = true;
         return this;
     }
 
@@ -188,6 +200,12 @@ internal sealed class ConsumerConfigurationBuilder
 
     internal ConsumerConfiguration Build()
     {
+        if (_kafkaOptionsApplied && _configurationSource != ConfigurationSource.Null)
+        {
+            throw new InvalidConfigurationException(
+                "WithKafkaOptions cannot be combined with WithConfigurationSource. Configure Kafka with one or the other.");
+        }
+
         var configurations = new ConfigurationBuilder()
             .WithConfigurationKeys(DefaultConfigurationKeys)
             .WithRequiredConfigurationKeys(RequiredConfigurationKeys)

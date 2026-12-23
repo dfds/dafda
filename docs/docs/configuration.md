@@ -171,6 +171,73 @@ Dafda will automatically attempt to look for the following Kafka configuration:
 | sasl.mechanisms         |    x     |    x     |
 | security.protocol       |    x     |    x     |
 
+## Typed options
+
+!!! info "Bind Kafka settings with the .NET options pattern"
+
+`KafkaOptions` is an options class for the Kafka connection settings shared by consumers and producers. Bind it
+from any configuration section (Dafda does not depend on the configuration binder) and apply it with
+`WithKafkaOptions` on consumers, producers and outbox producers.
+
+```json
+{
+  "Kafka": {
+    "BootstrapServers": "broker:9092",
+    "SecurityProtocol": "SASL_SSL",
+    "SaslMechanisms": "PLAIN",
+    "SaslUsername": "user",
+    "SaslPassword": "secret",
+    "Additional": {
+      "client.id": "my-app"
+    }
+  }
+}
+```
+
+```csharp
+builder.Services.AddOptions<KafkaOptions>().Bind(builder.Configuration.GetSection("Kafka"));
+
+builder.Services.AddConsumer(provider =>
+{
+    var options = new ConsumerOptions();
+    options.WithKafkaOptions(provider.GetRequiredService<IOptions<KafkaOptions>>().Value);
+    options.WithGroupId("my-app");
+    // register message handlers...
+    return options;
+});
+
+builder.Services.AddProducerFor<MySender>(provider =>
+{
+    var options = new ProducerOptions();
+    options.WithKafkaOptions(provider.GetRequiredService<IOptions<KafkaOptions>>().Value);
+    // register outgoing messages...
+    return options;
+});
+```
+
+The `IServiceProvider` overloads of `AddConsumer` and `AddProducerFor` resolve the options when the client is
+created.
+
+| Property                | Kafka key               |
+| ----------------------- | ----------------------- |
+| `BootstrapServers`      | bootstrap.servers       |
+| `SecurityProtocol`      | security.protocol       |
+| `SaslMechanisms`        | sasl.mechanisms         |
+| `SaslUsername`          | sasl.username           |
+| `SaslPassword`          | sasl.password           |
+| `SslCaLocation`         | ssl.ca.location         |
+| `BrokerVersionFallback` | broker.version.fallback |
+| `ApiVersionFallbackMs`  | api.version.fallback.ms |
+| `Additional`            | any other key, as-is    |
+
+Properties that are not set (or are blank) are not passed on, so librdkafka defaults still apply. Any other
+librdkafka setting, such as `client.id`, goes in `Additional`. Typed properties take precedence over an `Additional`
+entry with the same key. Per-consumer settings such as the group id are set on the consumer options, e.g. with
+`WithGroupId`. The values are applied as [manual](#manual) configuration.
+
+`WithKafkaOptions` cannot be combined with `WithConfigurationSource` on the same consumer or producer. Doing so
+throws an `InvalidConfigurationException` when the configuration is built.
+
 ## Custom
 
 Create a custom implementation of [ConfigurationSource](https://github.com/dfds/dafda/blob/master/src/Dafda/Configuration/ConfigurationSource.cs) and implement the `GetByKey` method:
