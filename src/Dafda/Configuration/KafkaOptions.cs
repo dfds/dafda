@@ -72,15 +72,6 @@ public sealed class KafkaOptions
         return configuration;
     }
 
-    internal static void ThrowIfCombinedWithConfigurationSource(bool kafkaOptionsApplied, ConfigurationSource configurationSource)
-    {
-        if (kafkaOptionsApplied && configurationSource != ConfigurationSource.Null)
-        {
-            throw new InvalidConfigurationException(
-                "WithKafkaOptions cannot be combined with WithConfigurationSource. Configure Kafka with one or the other.");
-        }
-    }
-
     private static void AddIfSet(IDictionary<string, string> configuration, string key, string value)
     {
         if (!string.IsNullOrWhiteSpace(key) && !string.IsNullOrWhiteSpace(value))

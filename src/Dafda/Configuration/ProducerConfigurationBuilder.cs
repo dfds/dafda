@@ -115,7 +115,11 @@ namespace Dafda.Configuration
         
         internal ProducerConfiguration Build()
         {
-            KafkaOptions.ThrowIfCombinedWithConfigurationSource(_kafkaOptionsApplied, _configurationSource);
+            if (_kafkaOptionsApplied && _configurationSource != ConfigurationSource.Null)
+            {
+                throw new InvalidConfigurationException(
+                    "WithKafkaOptions cannot be combined with WithConfigurationSource. Configure Kafka with one or the other.");
+            }
 
             var configurations = new ConfigurationBuilder()
                 .WithConfigurationKeys(DefaultConfigurationKeys)
