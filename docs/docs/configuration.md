@@ -171,6 +171,66 @@ Dafda will automatically attempt to look for the following Kafka configuration:
 | sasl.mechanisms         |    x     |    x     |
 | security.protocol       |    x     |    x     |
 
+## Typed options
+
+!!! info "Bind Kafka settings with the .NET options pattern"
+
+`KafkaOptions` is a plain options class for the common Kafka client settings. Bind it from any configuration
+section you like and apply it with `WithKafkaOptions` on consumers, producers and outbox producers.
+
+```json
+{
+  "Kafka": {
+    "BootstrapServers": "broker:9092",
+    "GroupId": "my-service",
+    "SecurityProtocol": "SASL_SSL",
+    "SaslMechanisms": "PLAIN",
+    "SaslUsername": "user",
+    "SaslPassword": "secret",
+    "LogConnectionClose": false,
+    "Additional": {
+      "client.id": "my-service"
+    }
+  }
+}
+```
+
+```csharp
+var kafkaSection = builder.Configuration.GetSection("Kafka");
+builder.Services.AddOptions<KafkaOptions>().Bind(kafkaSection);
+
+var kafkaOptions = kafkaSection.Get<KafkaOptions>();
+
+builder.Services.AddConsumer(options =>
+{
+    options.WithKafkaOptions(kafkaOptions);
+    // register message handlers...
+});
+
+builder.Services.AddProducerFor<MySender>(options =>
+{
+    options.WithKafkaOptions(kafkaOptions); // GroupId is ignored for producers
+    // register outgoing messages...
+});
+```
+
+| Property                | Kafka key                 |
+| ----------------------- | ------------------------- |
+| `BootstrapServers`      | bootstrap.servers         |
+| `GroupId`               | group.id (consumers only) |
+| `SecurityProtocol`      | security.protocol         |
+| `SaslMechanisms`        | sasl.mechanisms           |
+| `SaslUsername`          | sasl.username             |
+| `SaslPassword`          | sasl.password             |
+| `SslCaLocation`         | ssl.ca.location           |
+| `BrokerVersionFallback` | broker.version.fallback   |
+| `ApiVersionFallbackMs`  | api.version.fallback.ms   |
+| `LogConnectionClose`    | log.connection.close      |
+| `Additional`            | any other key, as-is      |
+
+Properties that are not set (or are blank) are not passed on, so librdkafka defaults still apply. Typed properties
+take precedence over an `Additional` entry with the same key. The values are applied as [manual](#manual) configuration.
+
 ## Custom
 
 Create a custom implementation of [ConfigurationSource](https://github.com/dfds/dafda/blob/master/src/Dafda/Configuration/ConfigurationSource.cs) and implement the `GetByKey` method:
