@@ -235,6 +235,9 @@ librdkafka setting, such as `client.id`, goes in `Additional`. Typed properties 
 entry with the same key. Per-consumer settings such as the group id are set on the consumer options, e.g. with
 `WithGroupId`. The values are applied as [manual](#manual) configuration.
 
+`WithKafkaOptions` cannot be combined with `WithConfigurationSource` on the same consumer or producer. Doing so
+throws an `InvalidConfigurationException` when the configuration is built.
+
 ## Custom
 
 Create a custom implementation of [ConfigurationSource](https://github.com/dfds/dafda/blob/master/src/Dafda/Configuration/ConfigurationSource.cs) and implement the `GetByKey` method:

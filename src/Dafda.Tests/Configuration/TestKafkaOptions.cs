@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Dafda.Configuration;
+using Dafda.Tests.TestDoubles;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -98,6 +99,49 @@ public class TestKafkaOptions
 
         Assert.Equal("my-client", configuration["client.id"]);
         Assert.Equal("typed:9092", configuration["bootstrap.servers"]);
+    }
+
+    [Fact]
+    public void throws_when_combined_with_configuration_source_on_consumer()
+    {
+        var options = new ConsumerOptions();
+        options.WithGroupId("my-group");
+        options.WithKafkaOptions(FullOptions());
+        options.WithConfigurationSource(new ConfigurationSourceStub());
+
+        Assert.Throws<InvalidConfigurationException>(() => options.Builder.Build());
+    }
+
+    [Fact]
+    public void throws_when_configuration_source_is_set_before_kafka_options_on_consumer()
+    {
+        var options = new ConsumerOptions();
+        options.WithGroupId("my-group");
+        options.WithConfigurationSource(new ConfigurationSourceStub());
+        options.WithKafkaOptions(FullOptions());
+
+        Assert.Throws<InvalidConfigurationException>(() => options.Builder.Build());
+    }
+
+    [Fact]
+    public void throws_when_combined_with_configuration_source_on_producer()
+    {
+        var options = new ProducerOptions();
+        options.WithKafkaOptions(FullOptions());
+        options.WithConfigurationSource(new ConfigurationSourceStub());
+
+        Assert.Throws<InvalidConfigurationException>(() => options.Builder.Build());
+    }
+
+    [Fact]
+    public void throws_when_combined_with_configuration_source_on_outbox_producer()
+    {
+        var builder = new ProducerConfigurationBuilder();
+        var options = new OutboxProducerOptions(builder, new ServiceCollection());
+        options.WithKafkaOptions(FullOptions());
+        options.WithConfigurationSource(new ConfigurationSourceStub());
+
+        Assert.Throws<InvalidConfigurationException>(() => builder.Build());
     }
 
     private static KafkaOptions OptionsWithAdditional() => new()

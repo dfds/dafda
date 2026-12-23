@@ -72,6 +72,15 @@ public sealed class KafkaOptions
         return configuration;
     }
 
+    internal static void ThrowIfCombinedWithConfigurationSource(bool kafkaOptionsApplied, ConfigurationSource configurationSource)
+    {
+        if (kafkaOptionsApplied && configurationSource != ConfigurationSource.Null)
+        {
+            throw new InvalidConfigurationException(
+                "WithKafkaOptions cannot be combined with WithConfigurationSource. Configure Kafka with one or the other.");
+        }
+    }
+
     private static void AddIfSet(IDictionary<string, string> configuration, string key, string value)
     {
         if (!string.IsNullOrWhiteSpace(key) && !string.IsNullOrWhiteSpace(value))
@@ -83,6 +92,11 @@ public sealed class KafkaOptions
 
 /// <summary>
 /// Extensions for applying <see cref="KafkaOptions"/> to Dafda consumers and producers.
+/// <para>
+/// <see cref="KafkaOptions"/> cannot be combined with a configuration source (<c>WithConfigurationSource</c>)
+/// on the same consumer or producer; doing so throws an <see cref="InvalidConfigurationException"/> when the
+/// configuration is built.
+/// </para>
 /// </summary>
 public static class KafkaOptionsExtensions
 {
@@ -96,10 +110,7 @@ public static class KafkaOptionsExtensions
         if (options == null) throw new ArgumentNullException(nameof(options));
         if (kafkaOptions == null) throw new ArgumentNullException(nameof(kafkaOptions));
 
-        foreach (var entry in kafkaOptions.ToConfiguration())
-        {
-            options.WithConfiguration(entry.Key, entry.Value);
-        }
+        options.Builder.WithKafkaOptions(kafkaOptions);
     }
 
     /// <summary>
@@ -112,10 +123,7 @@ public static class KafkaOptionsExtensions
         if (options == null) throw new ArgumentNullException(nameof(options));
         if (kafkaOptions == null) throw new ArgumentNullException(nameof(kafkaOptions));
 
-        foreach (var entry in kafkaOptions.ToConfiguration())
-        {
-            options.WithConfiguration(entry.Key, entry.Value);
-        }
+        options.Builder.WithKafkaOptions(kafkaOptions);
     }
 
     /// <summary>
@@ -128,9 +136,6 @@ public static class KafkaOptionsExtensions
         if (options == null) throw new ArgumentNullException(nameof(options));
         if (kafkaOptions == null) throw new ArgumentNullException(nameof(kafkaOptions));
 
-        foreach (var entry in kafkaOptions.ToConfiguration())
-        {
-            options.WithConfiguration(entry.Key, entry.Value);
-        }
+        options.Builder.WithKafkaOptions(kafkaOptions);
     }
 }

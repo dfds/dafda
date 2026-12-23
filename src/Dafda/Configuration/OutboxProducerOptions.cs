@@ -19,6 +19,8 @@ namespace Dafda.Configuration
             _builder = builder;
         }
 
+        internal ProducerConfigurationBuilder Builder => _builder;
+
         internal IOutboxListener OutboxListener { get; private set; }
 
         /// <summary>
