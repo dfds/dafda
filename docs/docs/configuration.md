@@ -214,19 +214,21 @@ builder.Services.AddProducerFor<MySender>(options =>
 });
 ```
 
-| Property                | Kafka key                 |
-| ----------------------- | ------------------------- |
-| `BootstrapServers`      | bootstrap.servers         |
-| `GroupId`               | group.id (consumers only) |
-| `SecurityProtocol`      | security.protocol         |
-| `SaslMechanisms`        | sasl.mechanisms           |
-| `SaslUsername`          | sasl.username             |
-| `SaslPassword`          | sasl.password             |
-| `SslCaLocation`         | ssl.ca.location           |
-| `BrokerVersionFallback` | broker.version.fallback   |
-| `ApiVersionFallbackMs`  | api.version.fallback.ms   |
-| `LogConnectionClose`    | log.connection.close      |
-| `Additional`            | any other key, as-is      |
+| Property                | Kafka key                                 |
+| ----------------------- | ----------------------------------------- |
+| `BootstrapServers`      | bootstrap.servers                         |
+| `GroupId`               | group.id (consumers only)                 |
+| `EnableAutoCommit`      | enable.auto.commit (consumers only)       |
+| `AllowAutoCreateTopics` | allow.auto.create.topics (consumers only) |
+| `SecurityProtocol`      | security.protocol                         |
+| `SaslMechanisms`        | sasl.mechanisms                           |
+| `SaslUsername`          | sasl.username                             |
+| `SaslPassword`          | sasl.password                             |
+| `SslCaLocation`         | ssl.ca.location                           |
+| `BrokerVersionFallback` | broker.version.fallback                   |
+| `ApiVersionFallbackMs`  | api.version.fallback.ms                   |
+| `LogConnectionClose`    | log.connection.close                      |
+| `Additional`            | any other key, as-is                      |
 
 Properties that are not set (or are blank) are not passed on, so librdkafka defaults still apply. Typed properties
 take precedence over an `Additional` entry with the same key. The values are applied as [manual](#manual) configuration.

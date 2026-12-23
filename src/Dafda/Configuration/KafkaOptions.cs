@@ -21,6 +21,12 @@ public sealed class KafkaOptions
     /// <summary>Maps to <c>group.id</c>. Only applied to consumers.</summary>
     public string GroupId { get; set; }
 
+    /// <summary>Maps to <c>enable.auto.commit</c>. Only applied to consumers. Not applied when <c>null</c>.</summary>
+    public bool? EnableAutoCommit { get; set; }
+
+    /// <summary>Maps to <c>allow.auto.create.topics</c>. Only applied to consumers. Not applied when <c>null</c>.</summary>
+    public bool? AllowAutoCreateTopics { get; set; }
+
     /// <summary>Maps to <c>security.protocol</c>, e.g. <c>SASL_SSL</c>.</summary>
     public string SecurityProtocol { get; set; }
 
@@ -55,6 +61,8 @@ public sealed class KafkaOptions
     {
         var configuration = ToClientConfiguration();
         AddIfSet(configuration, ConfigurationKey.GroupId, GroupId);
+        AddIfSet(configuration, ConfigurationKey.EnableAutoCommit, EnableAutoCommit);
+        AddIfSet(configuration, ConfigurationKey.AllowAutoCreateTopics, AllowAutoCreateTopics);
         return configuration;
     }
 
@@ -84,12 +92,17 @@ public sealed class KafkaOptions
         AddIfSet(configuration, ConfigurationKey.BrokerVersionFallback, BrokerVersionFallback);
         AddIfSet(configuration, ConfigurationKey.ApiVersionFallbackMs, ApiVersionFallbackMs);
 
-        if (LogConnectionClose.HasValue)
-        {
-            configuration["log.connection.close"] = LogConnectionClose.Value ? "true" : "false";
-        }
+        AddIfSet(configuration, "log.connection.close", LogConnectionClose);
 
         return configuration;
+    }
+
+    private static void AddIfSet(IDictionary<string, string> configuration, string key, bool? value)
+    {
+        if (value.HasValue)
+        {
+            configuration[key] = value.Value ? "true" : "false";
+        }
     }
 
     private static void AddIfSet(IDictionary<string, string> configuration, string key, string value)

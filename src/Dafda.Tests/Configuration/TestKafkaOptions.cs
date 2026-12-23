@@ -12,6 +12,8 @@ public class TestKafkaOptions
     {
         BootstrapServers = "broker:9092",
         GroupId = "my-group",
+        EnableAutoCommit = false,
+        AllowAutoCreateTopics = true,
         SecurityProtocol = "SASL_SSL",
         SaslMechanisms = "PLAIN",
         SaslUsername = "user",
@@ -32,6 +34,8 @@ public class TestKafkaOptions
         var configuration = options.Builder.Build().KafkaConfiguration.ToDictionary(x => x.Key, x => x.Value);
         Assert.Equal("broker:9092", configuration["bootstrap.servers"]);
         Assert.Equal("my-group", configuration["group.id"]);
+        Assert.Equal("false", configuration["enable.auto.commit"]);
+        Assert.Equal("true", configuration["allow.auto.create.topics"]);
         Assert.Equal("SASL_SSL", configuration["security.protocol"]);
         Assert.Equal("PLAIN", configuration["sasl.mechanisms"]);
         Assert.Equal("user", configuration["sasl.username"]);
@@ -43,7 +47,7 @@ public class TestKafkaOptions
     }
 
     [Fact]
-    public void maps_typed_properties_to_producer_configuration_without_group_id()
+    public void maps_typed_properties_to_producer_configuration_without_consumer_only_keys()
     {
         var options = new ProducerOptions();
 
@@ -54,6 +58,8 @@ public class TestKafkaOptions
         Assert.Equal("SASL_SSL", configuration["security.protocol"]);
         Assert.Equal("true", new ProducerOptionsWith(o => o.LogConnectionClose = true).Get("log.connection.close"));
         Assert.False(configuration.ContainsKey("group.id"));
+        Assert.False(configuration.ContainsKey("enable.auto.commit"));
+        Assert.False(configuration.ContainsKey("allow.auto.create.topics"));
     }
 
     [Fact]
@@ -68,6 +74,8 @@ public class TestKafkaOptions
         Assert.Equal("broker:9092", configuration["bootstrap.servers"]);
         Assert.Equal("user", configuration["sasl.username"]);
         Assert.False(configuration.ContainsKey("group.id"));
+        Assert.False(configuration.ContainsKey("enable.auto.commit"));
+        Assert.False(configuration.ContainsKey("allow.auto.create.topics"));
     }
 
     [Fact]
@@ -89,6 +97,8 @@ public class TestKafkaOptions
         Assert.DoesNotContain("sasl.password", keys);
         Assert.DoesNotContain("security.protocol", keys);
         Assert.DoesNotContain("log.connection.close", keys);
+        Assert.DoesNotContain("enable.auto.commit", keys);
+        Assert.DoesNotContain("allow.auto.create.topics", keys);
         Assert.DoesNotContain("client.id", keys);
     }
 
