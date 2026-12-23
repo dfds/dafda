@@ -175,22 +175,20 @@ Dafda will automatically attempt to look for the following Kafka configuration:
 
 !!! info "Bind Kafka settings with the .NET options pattern"
 
-`KafkaOptions` is a plain options class for the common Kafka client settings. Bind it from any configuration
-section you like in your own service (Dafda does not depend on the configuration binder) and apply it with
+`KafkaOptions` is an options class for the Kafka connection settings shared by consumers and producers. Bind it
+from any configuration section (Dafda does not depend on the configuration binder) and apply it with
 `WithKafkaOptions` on consumers, producers and outbox producers.
 
 ```json
 {
   "Kafka": {
     "BootstrapServers": "broker:9092",
-    "GroupId": "my-service",
     "SecurityProtocol": "SASL_SSL",
     "SaslMechanisms": "PLAIN",
     "SaslUsername": "user",
     "SaslPassword": "secret",
-    "LogConnectionClose": false,
     "Additional": {
-      "client.id": "my-service"
+      "client.id": "my-app"
     }
   }
 }
@@ -203,6 +201,7 @@ builder.Services.AddConsumer(provider =>
 {
     var options = new ConsumerOptions();
     options.WithKafkaOptions(provider.GetRequiredService<IOptions<KafkaOptions>>().Value);
+    options.WithGroupId("my-app");
     // register message handlers...
     return options;
 });
@@ -210,36 +209,31 @@ builder.Services.AddConsumer(provider =>
 builder.Services.AddProducerFor<MySender>(provider =>
 {
     var options = new ProducerOptions();
-    options.WithKafkaOptions(provider.GetRequiredService<IOptions<KafkaOptions>>().Value); // consumer-only settings are ignored
+    options.WithKafkaOptions(provider.GetRequiredService<IOptions<KafkaOptions>>().Value);
     // register outgoing messages...
     return options;
 });
 ```
 
 The `IServiceProvider` overloads of `AddConsumer` and `AddProducerFor` resolve the options when the client is
-created, so options validation and post-configuration run as usual.
+created.
 
-| Property                | Kafka key                                 |
-| ----------------------- | ----------------------------------------- |
-| `BootstrapServers`      | bootstrap.servers                         |
-| `GroupId`               | group.id (consumers only)                 |
-| `EnableAutoCommit`      | enable.auto.commit (consumers only)       |
-| `AllowAutoCreateTopics` | allow.auto.create.topics (consumers only) |
-| `SecurityProtocol`      | security.protocol                         |
-| `SaslMechanisms`        | sasl.mechanisms                           |
-| `SaslUsername`          | sasl.username                             |
-| `SaslPassword`          | sasl.password                             |
-| `SslCaLocation`         | ssl.ca.location                           |
-| `BrokerVersionFallback` | broker.version.fallback                   |
-| `ApiVersionFallbackMs`  | api.version.fallback.ms                   |
-| `LogConnectionClose`    | log.connection.close                      |
-| `Additional`            | any other key, as-is                      |
+| Property                | Kafka key               |
+| ----------------------- | ----------------------- |
+| `BootstrapServers`      | bootstrap.servers       |
+| `SecurityProtocol`      | security.protocol       |
+| `SaslMechanisms`        | sasl.mechanisms         |
+| `SaslUsername`          | sasl.username           |
+| `SaslPassword`          | sasl.password           |
+| `SslCaLocation`         | ssl.ca.location         |
+| `BrokerVersionFallback` | broker.version.fallback |
+| `ApiVersionFallbackMs`  | api.version.fallback.ms |
+| `Additional`            | any other key, as-is    |
 
-Properties that are not set (or are blank) are not passed on, so librdkafka defaults still apply. This includes the
-`bool?` properties: leaving `LogConnectionClose` unset keeps the librdkafka default. Settings without a typed
-property, such as `client.id`, go in `Additional`. Typed properties take precedence over an `Additional` entry with
-the same key. The values are applied as [manual](#manual) configuration, not through a `ConfigurationSource`, so
-keys outside Dafda's known set (like `log.connection.close` and `Additional` entries) are kept.
+Properties that are not set (or are blank) are not passed on, so librdkafka defaults still apply. Any other
+librdkafka setting, such as `client.id`, goes in `Additional`. Typed properties take precedence over an `Additional`
+entry with the same key. Per-consumer settings such as the group id are set on the consumer options, e.g. with
+`WithGroupId`. The values are applied as [manual](#manual) configuration.
 
 ## Custom
 

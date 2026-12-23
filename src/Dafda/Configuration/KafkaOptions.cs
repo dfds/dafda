@@ -4,28 +4,21 @@ using System.Collections.Generic;
 namespace Dafda.Configuration;
 
 /// <summary>
-/// Typed Kafka client settings designed to be bound with the .NET options pattern, e.g.
+/// Typed Kafka connection settings shared by consumers and producers, designed to be bound with the
+/// .NET options pattern, e.g.
 /// <c>services.AddOptions&lt;KafkaOptions&gt;().Bind(configuration.GetSection("Kafka"))</c>,
 /// and applied to Dafda with <c>WithKafkaOptions(...)</c> on <see cref="ConsumerOptions"/>,
 /// <see cref="ProducerOptions"/> or <see cref="OutboxProducerOptions"/>.
 /// <para>
 /// Only properties that are set (non-null, non-whitespace) are passed on to Kafka, so Dafda and
-/// librdkafka defaults apply to everything left unset.
+/// librdkafka defaults apply to everything left unset. Per-consumer settings such as the group id
+/// are configured on <see cref="ConsumerOptions"/>, e.g. with <see cref="ConsumerOptions.WithGroupId"/>.
 /// </para>
 /// </summary>
 public sealed class KafkaOptions
 {
     /// <summary>Maps to <c>bootstrap.servers</c>.</summary>
     public string BootstrapServers { get; set; }
-
-    /// <summary>Maps to <c>group.id</c>. Only applied to consumers.</summary>
-    public string GroupId { get; set; }
-
-    /// <summary>Maps to <c>enable.auto.commit</c>. Only applied to consumers. Not applied when <c>null</c>.</summary>
-    public bool? EnableAutoCommit { get; set; }
-
-    /// <summary>Maps to <c>allow.auto.create.topics</c>. Only applied to consumers. Not applied when <c>null</c>.</summary>
-    public bool? AllowAutoCreateTopics { get; set; }
 
     /// <summary>Maps to <c>security.protocol</c>, e.g. <c>SASL_SSL</c>.</summary>
     public string SecurityProtocol { get; set; }
@@ -48,30 +41,14 @@ public sealed class KafkaOptions
     /// <summary>Maps to <c>api.version.fallback.ms</c>.</summary>
     public string ApiVersionFallbackMs { get; set; }
 
-    /// <summary>Maps to <c>log.connection.close</c>. Not applied when <c>null</c>.</summary>
-    public bool? LogConnectionClose { get; set; }
-
     /// <summary>
-    /// Any other librdkafka settings, keyed by their librdkafka name (e.g. <c>client.id</c>).
+    /// Any other librdkafka settings, keyed by their librdkafka name (e.g. <c>client.id</c> or
+    /// <c>log.connection.close</c>).
     /// Typed properties take precedence over entries for the same key.
     /// </summary>
     public IDictionary<string, string> Additional { get; set; } = new Dictionary<string, string>();
 
-    internal IDictionary<string, string> ToConsumerConfiguration()
-    {
-        var configuration = ToClientConfiguration();
-        AddIfSet(configuration, ConfigurationKey.GroupId, GroupId);
-        AddIfSet(configuration, ConfigurationKey.EnableAutoCommit, EnableAutoCommit);
-        AddIfSet(configuration, ConfigurationKey.AllowAutoCreateTopics, AllowAutoCreateTopics);
-        return configuration;
-    }
-
-    internal IDictionary<string, string> ToProducerConfiguration()
-    {
-        return ToClientConfiguration();
-    }
-
-    private IDictionary<string, string> ToClientConfiguration()
+    internal IDictionary<string, string> ToConfiguration()
     {
         var configuration = new Dictionary<string, string>();
 
@@ -92,17 +69,7 @@ public sealed class KafkaOptions
         AddIfSet(configuration, ConfigurationKey.BrokerVersionFallback, BrokerVersionFallback);
         AddIfSet(configuration, ConfigurationKey.ApiVersionFallbackMs, ApiVersionFallbackMs);
 
-        AddIfSet(configuration, "log.connection.close", LogConnectionClose);
-
         return configuration;
-    }
-
-    private static void AddIfSet(IDictionary<string, string> configuration, string key, bool? value)
-    {
-        if (value.HasValue)
-        {
-            configuration[key] = value.Value ? "true" : "false";
-        }
     }
 
     private static void AddIfSet(IDictionary<string, string> configuration, string key, string value)
@@ -129,7 +96,7 @@ public static class KafkaOptionsExtensions
         if (options == null) throw new ArgumentNullException(nameof(options));
         if (kafkaOptions == null) throw new ArgumentNullException(nameof(kafkaOptions));
 
-        foreach (var entry in kafkaOptions.ToConsumerConfiguration())
+        foreach (var entry in kafkaOptions.ToConfiguration())
         {
             options.WithConfiguration(entry.Key, entry.Value);
         }
@@ -137,7 +104,6 @@ public static class KafkaOptionsExtensions
 
     /// <summary>
     /// Apply the Kafka settings from <paramref name="kafkaOptions"/> to the producer.
-    /// <see cref="KafkaOptions.GroupId"/> is ignored.
     /// </summary>
     /// <param name="options">The producer options.</param>
     /// <param name="kafkaOptions">Typed Kafka settings, typically resolved from <c>IOptions&lt;KafkaOptions&gt;</c>.</param>
@@ -146,7 +112,7 @@ public static class KafkaOptionsExtensions
         if (options == null) throw new ArgumentNullException(nameof(options));
         if (kafkaOptions == null) throw new ArgumentNullException(nameof(kafkaOptions));
 
-        foreach (var entry in kafkaOptions.ToProducerConfiguration())
+        foreach (var entry in kafkaOptions.ToConfiguration())
         {
             options.WithConfiguration(entry.Key, entry.Value);
         }
@@ -154,7 +120,6 @@ public static class KafkaOptionsExtensions
 
     /// <summary>
     /// Apply the Kafka settings from <paramref name="kafkaOptions"/> to the outbox producer.
-    /// <see cref="KafkaOptions.GroupId"/> is ignored.
     /// </summary>
     /// <param name="options">The outbox producer options.</param>
     /// <param name="kafkaOptions">Typed Kafka settings, typically resolved from <c>IOptions&lt;KafkaOptions&gt;</c>.</param>
@@ -163,7 +128,7 @@ public static class KafkaOptionsExtensions
         if (options == null) throw new ArgumentNullException(nameof(options));
         if (kafkaOptions == null) throw new ArgumentNullException(nameof(kafkaOptions));
 
-        foreach (var entry in kafkaOptions.ToProducerConfiguration())
+        foreach (var entry in kafkaOptions.ToConfiguration())
         {
             options.WithConfiguration(entry.Key, entry.Value);
         }
